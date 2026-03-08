@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3/7 Claude勉強会｜理解度チェッククイズ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding: 32px 20px;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-radius: 16px;
+    border: 1px solid #2a2a4a;
+  }
+  .header-label {
+    font-size: 13px;
+    color: #8b8ba3;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.5;
+  }
+  .header p {
+    font-size: 14px;
+    color: #8b8ba3;
+    margin-top: 8px;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 4px;
+    background: #1a1a2e;
+    border-radius: 2px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6c5ce7, #a29bfe);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+  .question-card {
+    background: #1a1a2e;
+    border-radius: 16px;
+    padding: 28px 24px;
+    margin-bottom: 16px;
+    border: 1px solid #2a2a4a;
+    display: none;
+  }
+  .question-card.active { display: block; }
+  .question-number {
+    font-size: 12px;
+    color: #a29bfe;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .question-text {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #12121f;
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .option:hover { background: #1e1e35; border-color: #6c5ce7; }
+  .option.selected { background: #1e1e35; border-color: #6c5ce7; }
+  .option.correct { background: #0d2818; border-color: #2ecc71; color: #2ecc71; }
+  .option.incorrect { background: #2a0f0f; border-color: #e74c3c; color: #e74c3c; }
+  .option.disabled { pointer-events: none; }
+  .option-label {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #2a2a4a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: #8b8ba3;
+    flex-shrink: 0;
+  }
+  .option.correct .option-label { background: #2ecc71; color: #fff; }
+  .option.incorrect .option-label { background: #e74c3c; color: #fff; }
+  .explanation {
+    margin-top: 20px;
+    padding: 16px;
+    background: #12121f;
+    border-radius: 12px;
+    border-left: 3px solid #a29bfe;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #b0b0c8;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .btn-next {
+    display: none;
+    width: 100%;
+    padding: 14px;
+    margin-top: 20px;
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-next:hover { opacity: 0.9; }
+  .btn-next.show { display: block; }
+
+  /* Result */
+  .result-card {
+    display: none;
+    text-align: center;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-radius: 16px;
+    padding: 40px 24px;
+    border: 1px solid #2a2a4a;
+  }
+  .result-card.active { display: block; }
+  .result-score {
+    font-size: 64px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .result-label { font-size: 14px; color: #8b8ba3; margin-bottom: 24px; }
+  .result-message {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .result-sub { font-size: 14px; color: #8b8ba3; line-height: 1.6; margin-bottom: 32px; }
+  .btn-retry {
+    display: inline-block;
+    padding: 14px 40px;
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-retry:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-label">Quiz</div>
+    <h1>3/7 Claude勉強会<br>理解度チェック</h1>
+    <p>前半講義：AI・エージェントの基礎知識（全5問）</p>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+
+  <!-- Q1 -->
+  <div class="question-card active" data-q="0">
+    <div class="question-number">QUESTION 1 / 5</div>
+    <div class="question-text">現在のAI市場を牽引する「ビッグスリー」として紹介された3社の正しい組み合わせは？</div>
+    <div class="options">
+      <div class="option" data-idx="0"><span class="option-label">A</span><span>OpenAI / Meta / Google</span></div>
+      <div class="option" data-idx="1"><span class="option-label">B</span><span>OpenAI / Anthropic / Google</span></div>
+      <div class="option" data-idx="2"><span class="option-label">C</span><span>Microsoft / Anthropic / Amazon</span></div>
+      <div class="option" data-idx="3"><span class="option-label">D</span><span>OpenAI / Anthropic / Apple</span></div>
+    </div>
+    <div class="explanation">正解は <strong>OpenAI（ChatGPT）/ Anthropic（Claude）/ Google（Gemini）</strong> の3社です。それぞれ独自のLLMとエージェント機能を開発・提供しています。</div>
+    <button class="btn-next" onclick="nextQuestion()">次の問題へ</button>
+  </div>
+
+  <!-- Q2 -->
+  <div class="question-card" data-q="1">
+    <div class="question-number">QUESTION 2 / 5</div>
+    <div class="question-text">勉強会で説明された「エージェント機能」の特徴として最も正しいものは？</div>
+    <div class="options">
+      <div class="option" data-idx="0"><span class="option-label">A</span><span>質問に対して1回だけ回答を返す機能</span></div>
+      <div class="option" data-idx="1"><span class="option-label">B</span><span>画像を生成する機能</span></div>
+      <div class="option" data-idx="2"><span class="option-label">C</span><span>自律的に一連の作業を一気通貫で実行する機能</span></div>
+      <div class="option" data-idx="3"><span class="option-label">D</span><span>翻訳に特化した機能</span></div>
+    </div>
+    <div class="explanation">エージェント機能とは、リスト作成→スプレッドシートアクセス→不足情報のウェブ検索→情報の埋め込み、といった<strong>一連の作業を自律的に10分〜2時間にわたって遂行する機能</strong>です。従来の1往復のやり取りとは根本的に異なります。</div>
+    <button class="btn-next" onclick="nextQuestion()">次の問題へ</button>
+  </div>
+
+  <!-- Q3 -->
+  <div class="question-card" data-q="2">
+    <div class="question-number">QUESTION 3 / 5</div>
+    <div class="question-text">Anthropic社が設立された背景として正しいものは？</div>
+    <div class="options">
+      <div class="option" data-idx="0"><span class="option-label">A</span><span>Google出身者が独立して設立した</span></div>
+      <div class="option" data-idx="1"><span class="option-label">B</span><span>OpenAIの営利化方針に反発した技術者たちが独立して設立した</span></div>
+      <div class="option" data-idx="2"><span class="option-label">C</span><span>Meta社から分離して設立された</span></div>
+      <div class="option" data-idx="3"><span class="option-label">D</span><span>アメリカ政府の主導で設立された</span></div>
+    </div>
+    <div class="explanation">2018年頃に世界中の天才を集めてOpenAIが設立されましたが、<strong>営利化の方針に反対した技術者たちが「人類のためにAIを活用する」という理念を持って独立し、Anthropicを設立</strong>しました。現在も両社の関係は緊張状態にあります。</div>
+    <button class="btn-next" onclick="nextQuestion()">次の問題へ</button>
+  </div>
+
+  <!-- Q4 -->
+  <div class="question-card" data-q="3">
+    <div class="question-number">QUESTION 4 / 5</div>
+    <div class="question-text">ターミナル（黒い画面）とアプリ（白い画面）の違いについて、勉強会で説明された内容として正しいものは？</div>
+    <div class="options">
+      <div class="option" data-idx="0"><span class="option-label">A</span><span>ターミナルの方ができることが多い。アプリではプログラミングができない</span></div>
+      <div class="option" data-idx="1"><span class="option-label">B</span><span>できることは本質的に同じ。アプリはUIを整備しているぶん動作が重い</span></div>
+      <div class="option" data-idx="2"><span class="option-label">C</span><span>アプリの方が高性能で、ターミナルは時代遅れ</span></div>
+      <div class="option" data-idx="3"><span class="option-label">D</span><span>ターミナルはMac専用で、Windowsでは使えない</span></div>
+    </div>
+    <div class="explanation"><strong>できることは本質的に同じ</strong>です。アプリ（白い画面/GUI）はUIを整備して操作しやすくしている分、動作が重くなります。CSVファイル（軽い）とExcel（重い）の関係と同じイメージです。最近のアップデートでClaude CodeもGUI（白い画面）で使えるようになりました。</div>
+    <button class="btn-next" onclick="nextQuestion()">次の問題へ</button>
+  </div>
+
+  <!-- Q5 -->
+  <div class="question-card" data-q="4">
+    <div class="question-number">QUESTION 5 / 5</div>
+    <div class="question-text">ローカル環境で作成したアプリを他のメンバーと共有するために必要なステップは？</div>
+    <div class="options">
+      <div class="option" data-idx="0"><span class="option-label">A</span><span>SlackでURLを送れば誰でも使える</span></div>
+      <div class="option" data-idx="1"><span class="option-label">B</span><span>USBメモリでファイルを渡す</span></div>
+      <div class="option" data-idx="2"><span class="option-label">C</span><span>GitHubにアップロードし、他のPCからダウンロードして使えるようにする</span></div>
+      <div class="option" data-idx="3"><span class="option-label">D</span><span>メールでソースコードを送る</span></div>
+    </div>
+    <div class="explanation">ローカル（自分のPC内）で作ったものはそのPCでしか動きません。<strong>GitHubにアップロードすることで、他のPCからダウンロードして使えるようになります</strong>。勉強会では、実際にローカルで作ったものをURL共有しても他の人が開けなかった事例も紹介されました。</div>
+    <button class="btn-next" onclick="showResult()">結果を見る</button>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="resultCard">
+    <div class="result-score" id="scoreText">0/5</div>
+    <div class="result-label">正解数</div>
+    <div class="result-message" id="resultMsg"></div>
+    <div class="result-sub" id="resultSub"></div>
+    <button class="btn-retry" onclick="retry()">もう一度挑戦する</button>
+  </div>
+</div>
+
+<script>
+const answers = [1, 2, 1, 1, 2];
+let current = 0;
+let score = 0;
+
+document.querySelectorAll('.option').forEach(opt => {
+  opt.addEventListener('click', function () {
+    const card = this.closest('.question-card');
+    const qIdx = parseInt(card.dataset.q);
+    const selected = parseInt(this.dataset.idx);
+    const options = card.querySelectorAll('.option');
+
+    options.forEach(o => { o.classList.add('disabled'); o.classList.remove('selected'); });
+    this.classList.add('selected');
+
+    if (selected === answers[qIdx]) {
+      this.classList.add('correct');
+      score++;
+    } else {
+      this.classList.add('incorrect');
+      options[answers[qIdx]].classList.add('correct');
+    }
+
+    card.querySelector('.explanation').classList.add('show');
+    card.querySelector('.btn-next').classList.add('show');
+    document.getElementById('progress').style.width = ((qIdx + 1) / 5 * 100) + '%';
+  });
+});
+
+function nextQuestion() {
+  document.querySelectorAll('.question-card')[current].classList.remove('active');
+  current++;
+  document.querySelectorAll('.question-card')[current].classList.add('active');
+}
+
+function showResult() {
+  document.querySelectorAll('.question-card')[current].classList.remove('active');
+  const rc = document.getElementById('resultCard');
+  rc.classList.add('active');
+  document.getElementById('scoreText').textContent = score + ' / 5';
+
+  const msgs = [
+    { msg: 'もう一度復習しよう！', sub: 'Wikiページで講義内容を振り返ってみてください' },
+    { msg: 'もう少し！', sub: '惜しい！ポイントを押さえて再チャレンジ' },
+    { msg: 'いい調子！', sub: '基本はしっかり理解できています' },
+    { msg: 'ほぼ完璧！', sub: 'あと少しで満点です' },
+    { msg: 'すごい！', sub: '基礎知識は完璧に理解しています' },
+    { msg: 'パーフェクト！', sub: '全問正解！講義内容を完璧に理解しています' }
+  ];
+  document.getElementById('resultMsg').textContent = msgs[score].msg;
+  document.getElementById('resultSub').textContent = msgs[score].sub;
+  document.getElementById('progress').style.width = '100%';
+}
+
+function retry() {
+  score = 0; current = 0;
+  document.getElementById('resultCard').classList.remove('active');
+  document.querySelectorAll('.question-card').forEach((c, i) => {
+    c.classList.toggle('active', i === 0);
+    c.querySelectorAll('.option').forEach(o => {
+      o.classList.remove('correct', 'incorrect', 'selected', 'disabled');
+    });
+    c.querySelector('.explanation').classList.remove('show');
+    c.querySelector('.btn-next').classList.remove('show');
+  });
+  document.getElementById('progress').style.width = '0%';
+}
+</script>
+</body>
+</html>
